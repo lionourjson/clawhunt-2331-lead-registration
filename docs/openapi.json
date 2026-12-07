@@ -1,0 +1,976 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "会员空间平台 · 线索录入与报备接口",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/api/sales/leads": {
+      "post": {
+        "tags": [
+          "sales-leads"
+        ],
+        "summary": "顾问报备线索",
+        "description": "顾问手工录入线索即视为报备。先调用防撞单检测：block → 409 LEAD_COLLISION（含对方报备时间、对方阶段、matched_lead_id）；claim_from_pool → 409 LEAD_IN_POOL；weak 需 confirm_not_duplicate=true 且填写 duplicate_reason。通过后创建线索：owner_id=当前顾问、pool_status=owned、stage=new，registered_at/assigned_at 取服务端时间，写归属日志 action=register。同一 uscc 并发报备由唯一索引保证只有先提交者成功。持有量达到公海参数上限（默认 150）→ 422 LEAD_HOLDING_LIMIT。",
+        "operationId": "create_lead_api_sales_leads_post",
+        "parameters": [
+          {
+            "name": "x-user-id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Id"
+            }
+          },
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Org-Id"
+            }
+          },
+          {
+            "name": "x-site-id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Site-Id"
+            }
+          },
+          {
+            "name": "x-roles",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Roles"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LeadCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeadResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录（UNAUTHENTICATED）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "非招商顾问（FORBIDDEN）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "LEAD_COLLISION 或 LEAD_IN_POOL",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeadCollisionError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "LEAD_HOLDING_LIMIT / LEAD_DUPLICATE_CONFIRM_REQUIRED / VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeadBusinessRuleError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sales/leads/collision-check": {
+      "post": {
+        "tags": [
+          "sales-leads"
+        ],
+        "summary": "撞单预检（不写库）",
+        "description": "只接收企业名、信用代码、手机号，调用撞单检测并返回结果，不写库，供表单失焦预检。",
+        "operationId": "collision_check_api_sales_leads_collision_check_post",
+        "parameters": [
+          {
+            "name": "x-user-id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Id"
+            }
+          },
+          {
+            "name": "x-org-id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Org-Id"
+            }
+          },
+          {
+            "name": "x-site-id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Site-Id"
+            }
+          },
+          {
+            "name": "x-roles",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Roles"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CollisionCheckRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollisionResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录（UNAUTHENTICATED）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "非招商顾问（FORBIDDEN）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeadBusinessRuleError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "CollisionCheckRequest": {
+        "properties": {
+          "company_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company Name"
+          },
+          "uscc": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uscc"
+          },
+          "contact_mobile": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Mobile"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "CollisionCheckRequest",
+        "description": "失焦预检：只接收企业名、信用代码、手机号三个字段，传别的字段直接 422。"
+      },
+      "CollisionMatch": {
+        "properties": {
+          "lead_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Lead Id"
+          },
+          "registered_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Registered At"
+          },
+          "stage": {
+            "type": "string",
+            "title": "Stage"
+          },
+          "pool_status": {
+            "type": "string",
+            "title": "Pool Status"
+          },
+          "matched_by": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "uscc",
+                "contact_mobile",
+                "company_name",
+                "company_name_similar"
+              ]
+            },
+            "type": "array",
+            "title": "Matched By"
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "strong",
+              "weak"
+            ],
+            "title": "Level"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lead_id",
+          "registered_at",
+          "stage",
+          "pool_status",
+          "matched_by",
+          "level"
+        ],
+        "title": "CollisionMatch"
+      },
+      "CollisionResult": {
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "pass",
+              "weak",
+              "block",
+              "claim_from_pool"
+            ],
+            "title": "Decision",
+            "description": "pass=可报备；weak=需确认非重复；block=已被他人持有；claim_from_pool=在公海"
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "none",
+              "weak",
+              "strong"
+            ],
+            "title": "Level"
+          },
+          "matched_lead_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Matched Lead Id"
+          },
+          "matched_registered_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Matched Registered At",
+            "description": "对方报备时间"
+          },
+          "matched_stage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Matched Stage",
+            "description": "对方阶段"
+          },
+          "matched_by": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "uscc",
+                "contact_mobile",
+                "company_name",
+                "company_name_similar"
+              ]
+            },
+            "type": "array",
+            "title": "Matched By"
+          },
+          "matches": {
+            "items": {
+              "$ref": "#/components/schemas/CollisionMatch"
+            },
+            "type": "array",
+            "title": "Matches"
+          }
+        },
+        "type": "object",
+        "required": [
+          "decision",
+          "level"
+        ],
+        "title": "CollisionResult"
+      },
+      "ErrorResponse": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "ErrorResponse"
+      },
+      "LeadBusinessRuleError": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "holding_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Holding Count"
+          },
+          "holding_limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Holding Limit"
+          },
+          "matches": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/CollisionMatch"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Matches"
+          },
+          "errors": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Errors"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "LeadBusinessRuleError",
+        "description": "422 业务规则错误：LEAD_HOLDING_LIMIT（holding_count/holding_limit）、\nLEAD_DUPLICATE_CONFIRM_REQUIRED（matches）、VALIDATION_ERROR（errors）。"
+      },
+      "LeadCollisionError": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "matched_lead_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Matched Lead Id"
+          },
+          "matched_registered_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Matched Registered At",
+            "description": "对方报备时间"
+          },
+          "matched_stage": {
+            "type": "string",
+            "title": "Matched Stage",
+            "description": "对方阶段"
+          },
+          "matched_by": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "uscc",
+                "contact_mobile",
+                "company_name",
+                "company_name_similar"
+              ]
+            },
+            "type": "array",
+            "title": "Matched By"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "matched_lead_id",
+          "matched_registered_at",
+          "matched_stage",
+          "matched_by"
+        ],
+        "title": "LeadCollisionError",
+        "description": "409：code=LEAD_COLLISION（已被他人报备持有）或 LEAD_IN_POOL（在公海，请去公海领取）。"
+      },
+      "LeadCreateRequest": {
+        "properties": {
+          "company_name": {
+            "type": "string",
+            "title": "Company Name",
+            "description": "企业名称，必填，去首尾空白后 2–60 字"
+          },
+          "uscc": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uscc",
+            "description": "统一社会信用代码，可选；填写时校验 18 位格式与 GB 32100 校验位"
+          },
+          "industry": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Industry"
+          },
+          "headcount_range": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 32
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Headcount Range"
+          },
+          "source_channel": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 32
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Channel"
+          },
+          "contact_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 32
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Name"
+          },
+          "contact_mobile": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Mobile",
+            "description": "大陆手机号；入库加密（Fernet）并写 HMAC-SHA256 哈希"
+          },
+          "intent_space_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 32
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Intent Space Type"
+          },
+          "intent_seats": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10000.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Intent Seats"
+          },
+          "remark": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remark"
+          },
+          "confirm_not_duplicate": {
+            "type": "boolean",
+            "title": "Confirm Not Duplicate",
+            "description": "weak 撞单时必须为 true",
+            "default": false
+          },
+          "duplicate_reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duplicate Reason",
+            "description": "weak 撞单时必填"
+          }
+        },
+        "type": "object",
+        "required": [
+          "company_name"
+        ],
+        "title": "LeadCreateRequest",
+        "description": "报备请求。owner_id / pool_status / stage / registered_at / assigned_at 等由服务端决定：\n客户端即使传了也会被忽略（extra=\"ignore\"），不会报错也不会生效。"
+      },
+      "LeadResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "org_id": {
+            "type": "string",
+            "title": "Org Id"
+          },
+          "site_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Site Id"
+          },
+          "company_name": {
+            "type": "string",
+            "title": "Company Name"
+          },
+          "uscc": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uscc"
+          },
+          "industry": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Industry"
+          },
+          "headcount_range": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Headcount Range"
+          },
+          "source_channel": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Channel"
+          },
+          "contact_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Name"
+          },
+          "contact_mobile_masked": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Mobile Masked"
+          },
+          "intent_space_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Intent Space Type"
+          },
+          "intent_seats": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Intent Seats"
+          },
+          "remark": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remark"
+          },
+          "owner_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner Id"
+          },
+          "pool_status": {
+            "type": "string",
+            "title": "Pool Status"
+          },
+          "stage": {
+            "type": "string",
+            "title": "Stage"
+          },
+          "registered_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Registered At"
+          },
+          "assigned_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assigned At"
+          },
+          "duplicate_confirmed": {
+            "type": "boolean",
+            "title": "Duplicate Confirmed"
+          },
+          "duplicate_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duplicate Reason"
+          },
+          "weak_matched_lead_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weak Matched Lead Id"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "org_id",
+          "site_id",
+          "company_name",
+          "uscc",
+          "industry",
+          "headcount_range",
+          "source_channel",
+          "contact_name",
+          "contact_mobile_masked",
+          "intent_space_type",
+          "intent_seats",
+          "remark",
+          "owner_id",
+          "pool_status",
+          "stage",
+          "registered_at",
+          "assigned_at",
+          "duplicate_confirmed",
+          "duplicate_reason",
+          "weak_matched_lead_id",
+          "created_by",
+          "created_at"
+        ],
+        "title": "LeadResponse"
+      }
+    }
+  }
+}

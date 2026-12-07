@@ -1,0 +1,71 @@
+$ python -m pytest -v
+============================= test session starts =============================
+platform win32 -- Python 3.14.3, pytest-8.4.2, pluggy-1.7.0 -- python
+cachedir: .pytest_cache
+rootdir: <repo>
+configfile: pytest.ini
+testpaths: tests
+plugins: anyio-4.16.0, asyncio-1.5.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 51 items
+
+tests/test_collision_check.py::test_pass_when_nothing_matches PASSED     [  1%]
+tests/test_collision_check.py::test_block_returns_counterpart_time_stage_and_id_without_writing PASSED [  3%]
+tests/test_collision_check.py::test_mobile_only_and_name_only_checks PASSED [  5%]
+tests/test_collision_check.py::test_claim_from_pool PASSED               [  7%]
+tests/test_collision_check.py::test_weak PASSED                          [  9%]
+tests/test_collision_check.py::test_only_three_fields_are_accepted PASSED [ 11%]
+tests/test_collision_check.py::test_requires_at_least_one_field_and_validates_formats PASSED [ 13%]
+tests/test_collision_check.py::test_requires_consultant_identity PASSED  [ 15%]
+tests/test_collision_check.py::test_scoped_to_callers_org PASSED         [ 17%]
+tests/test_concurrency.py::test_acceptance_3_concurrent_same_uscc_natural_race_exactly_one_201_one_409 PASSED [ 19%]
+tests/test_concurrency.py::test_acceptance_3_forced_race_unique_index_lets_only_first_commit_win PASSED [ 21%]
+tests/test_concurrency.py::test_control_without_unique_index_both_requests_succeed PASSED [ 23%]
+tests/test_concurrency.py::test_concurrent_registrations_at_holding_limit_exactly_one_201_one_422 PASSED [ 25%]
+tests/test_register_lead.py::test_acceptance_1_register_returns_201_with_server_time_ignoring_client_values PASSED [ 27%]
+tests/test_register_lead.py::test_acceptance_1_registered_at_comes_from_server_clock PASSED [ 29%]
+tests/test_register_lead.py::test_contact_mobile_is_encrypted_and_hashed PASSED [ 31%]
+tests/test_register_lead.py::test_optional_fields_can_be_omitted PASSED  [ 33%]
+tests/test_register_lead.py::test_lowercase_uscc_is_normalized PASSED    [ 35%]
+tests/test_register_lead.py::test_acceptance_2_strong_collision_by_uscc_returns_409_with_counterpart_time PASSED [ 37%]
+tests/test_register_lead.py::test_strong_collision_reports_counterpart_current_stage PASSED [ 39%]
+tests/test_register_lead.py::test_strong_collision_by_mobile_returns_409 PASSED [ 41%]
+tests/test_register_lead.py::test_strong_collision_by_normalized_company_name_returns_409 PASSED [ 43%]
+tests/test_register_lead.py::test_same_consultant_registering_twice_is_also_blocked PASSED [ 45%]
+tests/test_register_lead.py::test_lead_in_pool_returns_409_lead_in_pool PASSED [ 47%]
+tests/test_register_lead.py::test_owned_match_takes_priority_over_pool_match PASSED [ 49%]
+tests/test_register_lead.py::test_weak_collision_requires_confirm_and_reason PASSED [ 50%]
+tests/test_register_lead.py::test_no_collision_ignores_confirm_flags PASSED [ 52%]
+tests/test_register_lead.py::test_same_uscc_in_another_org_is_not_a_collision PASSED [ 54%]
+tests/test_register_lead.py::test_soft_deleted_lead_does_not_block PASSED [ 56%]
+tests/test_register_lead.py::test_acceptance_4_default_limit_150_returns_422_lead_holding_limit PASSED [ 58%]
+tests/test_register_lead.py::test_holding_149_still_allows_one_more PASSED [ 60%]
+tests/test_register_lead.py::test_limit_is_read_from_pool_settings_org_and_site PASSED [ 62%]
+tests/test_register_lead.py::test_limit_is_per_consultant PASSED         [ 64%]
+tests/test_register_lead.py::test_signed_lost_pool_and_deleted_leads_do_not_count PASSED [ 66%]
+tests/test_register_lead.py::test_collision_is_checked_before_holding_limit PASSED [ 68%]
+tests/test_register_lead.py::test_company_name_length_boundaries PASSED  [ 70%]
+tests/test_register_lead.py::test_uscc_format_and_check_digit PASSED     [ 72%]
+tests/test_register_lead.py::test_mobile_format PASSED                   [ 74%]
+tests/test_register_lead.py::test_intent_seats_and_length_limits PASSED  [ 76%]
+tests/test_register_lead.py::test_missing_identity_returns_401_and_writes_nothing PASSED [ 78%]
+tests/test_register_lead.py::test_non_consultant_role_returns_403_and_writes_nothing PASSED [ 80%]
+tests/test_validators_openapi_migration.py::test_uscc_check_char_matches_gb32100_formula PASSED [ 82%]
+tests/test_validators_openapi_migration.py::test_validate_uscc_rejects_bad_format[] PASSED [ 84%]
+tests/test_validators_openapi_migration.py::test_validate_uscc_rejects_bad_format[91310000MA000000] PASSED [ 86%]
+tests/test_validators_openapi_migration.py::test_validate_uscc_rejects_bad_format[91310000MA0000001XX] PASSED [ 88%]
+tests/test_validators_openapi_migration.py::test_validate_uscc_rejects_bad_format[O1310000MA00000010] PASSED [ 90%]
+tests/test_validators_openapi_migration.py::test_validate_uscc_rejects_bad_format[91310000MA000000I0] PASSED [ 92%]
+tests/test_validators_openapi_migration.py::test_normalize_mobile_and_mask PASSED [ 94%]
+tests/test_validators_openapi_migration.py::test_company_name_normalization PASSED [ 96%]
+tests/test_validators_openapi_migration.py::test_openapi_json_is_in_sync_and_describes_errors PASSED [ 98%]
+tests/test_validators_openapi_migration.py::test_migration_creates_partial_unique_index_on_org_uscc PASSED [100%]
+
+============================== warnings summary ===============================
+<site-packages>\fastapi\testclient.py:1
+  <site-packages>\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 51 passed, 1 warning in 2.37s ========================
+exit code: 0
